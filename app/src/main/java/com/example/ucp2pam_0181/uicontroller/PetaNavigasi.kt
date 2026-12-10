@@ -135,7 +135,10 @@ fun TernakApp(
                     navController.popBackStack()
                 },
                 onUpdateSuccess = {
-                    navController.popBackStack()
+                    navController.popBackStack(
+                        route = DestinasiKatalog.route,
+                        inclusive = false
+                    )
                 }
             )
         }
