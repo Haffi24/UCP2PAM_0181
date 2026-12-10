@@ -1,6 +1,7 @@
 package com.example.ucp2pam_0181.view
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -12,6 +13,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -31,6 +33,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
@@ -60,6 +63,7 @@ fun KatalogScreen(
     viewModel: KatalogViewModel = viewModel(factory = PenyediaViewModel.Factory)
 ) {
     val uiState by viewModel.statusUI.collectAsState()
+    val daftarFilterJenis = listOf("Semua") + DAFTAR_JENIS_HEWAN
 
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
@@ -106,7 +110,7 @@ fun KatalogScreen(
             OutlinedTextField(
                 value = uiState.searchQuery,
                 onValueChange = viewModel::onSearchQueryChange,
-                placeholder = { Text(stringResource(R.string.search_hint)) },
+                placeholder = { Text("Cari nama atau jenis hewan...") },
                 leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
                 trailingIcon = {
                     if (uiState.searchQuery.isNotEmpty()) {
@@ -123,14 +127,30 @@ fun KatalogScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(vertical = 8.dp),
+                    .padding(top = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                listOf("semua" to "Semua", "tersedia" to "Tersedia", "terjual" to "Terjual").forEach { (key, label) ->
+                listOf("semua" to "Semua Status", "tersedia" to "Tersedia", "terjual" to "Terjual").forEach { (key, label) ->
                     FilterChip(
                         selected = uiState.filterStatus == key,
                         onClick = { viewModel.onFilterStatusChange(key) },
                         label = { Text(label) }
+                    )
+                }
+            }
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState())
+                    .padding(bottom = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                daftarFilterJenis.forEach { jenis ->
+                    FilterChip(
+                        selected = uiState.filterJenis == jenis,
+                        onClick = { viewModel.onFilterJenisChange(jenis) },
+                        label = { Text(jenis) }
                     )
                 }
             }
@@ -142,6 +162,25 @@ fun KatalogScreen(
                     onRetry = viewModel::getDaftarHewan
                 )
                 is KatalogStatus.Success -> {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(bottom = 6.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Menampilkan ${status.daftarHewan.size} dari ${status.totalSemua} hewan",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        if (uiState.searchQuery.isNotEmpty() || uiState.filterStatus != "semua" || uiState.filterJenis != "Semua") {
+                            TextButton(onClick = viewModel::resetFilter) {
+                                Text("Reset Filter")
+                            }
+                        }
+                    }
+
                     if (status.daftarHewan.isEmpty()) {
                         Column(
                             modifier = Modifier.fillMaxSize(),
@@ -149,7 +188,7 @@ fun KatalogScreen(
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
                             Text(
-                                text = "Belum ada data hewan ternak yang cocok.",
+                                text = "Tidak ada data hewan ternak yang cocok.",
                                 style = MaterialTheme.typography.bodyLarge,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
