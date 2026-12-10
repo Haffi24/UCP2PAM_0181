@@ -12,15 +12,15 @@ import kotlinx.coroutines.launch
 
 sealed interface KatalogStatus {
     data object Loading : KatalogStatus
-    data class Success(val daftarHewan: List<Hewan>) : KatalogStatus
+    data class Success(val daftarHewan: List<Hewan>, val totalSemua: Int) : KatalogStatus
     data class Error(val pesan: String) : KatalogStatus
 }
 
 data class KatalogUiState(
     val status: KatalogStatus = KatalogStatus.Loading,
-    val semuaHewan: List<Hewan> = emptyList(),
     val searchQuery: String = "",
-    val filterStatus: String = "semua"
+    val filterStatus: String = "semua",
+    val filterJenis: String = "Semua"
 )
 
 class KatalogViewModel(
@@ -30,6 +30,8 @@ class KatalogViewModel(
     private val _statusUI = MutableStateFlow(KatalogUiState())
     val statusUI: StateFlow<KatalogUiState> = _statusUI.asStateFlow()
 
+    private var semuaDataHewan: List<Hewan> = emptyList()
+
     init {
         getDaftarHewan()
     }
@@ -38,62 +40,74 @@ class KatalogViewModel(
         viewModelScope.launch {
             _statusUI.update { it.copy(status = KatalogStatus.Loading) }
             try {
-                val list = ternakRepository.getAllHewan()
-                _statusUI.update { state ->
-                    val filtered = filterList(list, state.searchQuery, state.filterStatus)
-                    state.copy(
-                        semuaHewan = list,
-                        status = KatalogStatus.Success(filtered)
-                    )
-                }
+                val data = ternakRepository.getAllHewan()
+                semuaDataHewan = data
+                terapkanFilter()
             } catch (e: Exception) {
                 _statusUI.update {
-                    it.copy(status = KatalogStatus.Error(e.message ?: "Gagal memuat katalog"))
+                    it.copy(
+                        status = KatalogStatus.Error(
+                            e.message ?: "Gagal memuat katalog hewan"
+                        )
+                    )
                 }
             }
         }
     }
 
     fun onSearchQueryChange(query: String) {
-        _statusUI.update { state ->
-            val filtered = filterList(state.semuaHewan, query, state.filterStatus)
-            state.copy(
-                searchQuery = query,
-                status = if (state.status is KatalogStatus.Success) {
-                    KatalogStatus.Success(filtered)
-                } else {
-                    state.status
-                }
-            )
-        }
+        _statusUI.update { it.copy(searchQuery = query) }
+        terapkanFilter()
     }
 
-    fun onFilterStatusChange(statusFilter: String) {
-        _statusUI.update { state ->
-            val filtered = filterList(state.semuaHewan, state.searchQuery, statusFilter)
-            state.copy(
-                filterStatus = statusFilter,
-                status = if (state.status is KatalogStatus.Success) {
-                    KatalogStatus.Success(filtered)
-                } else {
-                    state.status
-                }
-            )
-        }
+    fun onFilterStatusChange(statusBaru: String) {
+        _statusUI.update { it.copy(filterStatus = statusBaru) }
+        terapkanFilter()
     }
 
-    private fun filterList(
-        source: List<Hewan>,
-        query: String,
-        statusFilter: String
-    ): List<Hewan> {
-        return source.filter { hewan ->
-            val matchQuery = query.isBlank() ||
-                    hewan.nama.contains(query, ignoreCase = true) ||
-                    hewan.jenis.contains(query, ignoreCase = true)
-            val matchStatus = statusFilter == "semua" ||
-                    hewan.status.equals(statusFilter, ignoreCase = true)
-            matchQuery && matchStatus
+    fun onFilterJenisChange(jenisBaru: String) {
+        _statusUI.update { it.copy(filterJenis = jenisBaru) }
+        terapkanFilter()
+    }
+
+    fun resetFilter() {
+        _statusUI.update {
+            it.copy(
+                searchQuery = "",
+                filterStatus = "semua",
+                filterJenis = "Semua"
+            )
+        }
+        terapkanFilter()
+    }
+
+    private fun terapkanFilter() {
+        val current = _statusUI.value
+        val query = current.searchQuery.trim().lowercase()
+        val filterStatus = current.filterStatus
+        val filterJenis = current.filterJenis
+
+        val hasilFilter = semuaDataHewan.filter { hewan ->
+            val cocokQuery = query.isEmpty() ||
+                    hewan.nama.lowercase().contains(query) ||
+                    hewan.jenis.lowercase().contains(query)
+
+            val cocokStatus = filterStatus == "semua" ||
+                    hewan.status.equals(filterStatus, ignoreCase = true)
+
+            val cocokJenis = filterJenis == "Semua" ||
+                    hewan.jenis.equals(filterJenis, ignoreCase = true)
+
+            cocokQuery && cocokStatus && cocokJenis
+        }
+
+        _statusUI.update {
+            it.copy(
+                status = KatalogStatus.Success(
+                    daftarHewan = hasilFilter,
+                    totalSemua = semuaDataHewan.size
+                )
+            )
         }
     }
 }
