@@ -1,3 +1,31 @@
 <resources>
-    <string name="app_name">UCP2PAM_0181</string>
+    <string name="app_name">TernakKU</string>
+    <string name="tagline">Manajemen Katalog &amp; Penjualan Hewan Ternak</string>
+
+    <string name="login_title">Masuk ke TernakKU</string>
+    <string name="register_title">Daftar Akun Baru</string>
+    <string name="email">Email</string>
+    <string name="username">Username</string>
+    <string name="password">Password</string>
+    <string name="btn_login">Login</string>
+    <string name="btn_register">Daftar</string>
+    <string name="btn_logout">Logout</string>
+
+    <string name="home_title">Dashboard TernakKU</string>
+    <string name="katalog_title">Katalog Hewan Ternak</string>
+    <string name="tambah_hewan_title">Tambah Hewan Ternak</string>
+    <string name="detail_hewan_title">Detail Hewan Ternak</string>
+    <string name="edit_hewan_title">Edit Data Hewan</string>
+    <string name="search_hint">Cari nama atau jenis hewan…</string>
+
+    <string name="nama_hewan">Nama Hewan</string>
+    <string name="jenis_hewan">Jenis Hewan (misal: Sapi, Kambing)</string>
+    <string name="tanggal_lahir">Tanggal Lahir (YYYY-MM-DD)</string>
+    <string name="harga_hewan">Harga (Rp)</string>
+    <string name="status_hewan">Status Ketersediaan</string>
+    <string name="btn_simpan">Simpan Data</string>
+    <string name="btn_update">Perbarui Data</string>
+    <string name="btn_hapus">Hapus</string>
+    <string name="btn_batal">Batal</string>
+    <string name="btn_coba_lagi">Coba Lagi</string>
 </resources>
